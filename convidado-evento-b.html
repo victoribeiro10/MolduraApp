@@ -1633,22 +1633,57 @@
 
         // CÂMERA
         async function iniciarCamera() {
+            mensagem.textContent = 'Iniciando câmera...';
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                mensagem.textContent = 'Este navegador não disponibilizou acesso à câmera. Abra o link no Chrome ou Safari atualizado.';
+                return;
+            }
+            if (streamAtual) {
+                streamAtual.getTracks().forEach(t => t.stop());
+                streamAtual = null;
+            }
+
+            // Tenta primeiro respeitar a câmera preferida; se o dispositivo não
+            // aceitar essa combinação, tenta sem resolução/facingMode restritivos.
+            let stream;
+            let primeiroErro;
             try {
-                mensagem.textContent = 'Iniciando câmera...';
-                if (streamAtual) {
-                    streamAtual.getTracks().forEach(t => t.stop());
-                    streamAtual = null;
-                }
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: cameraAtual, width: { ideal: 1920 }, height: { ideal: 2322 } },
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: cameraAtual },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
                     audio: false
                 });
-                streamAtual     = stream;
-                video.srcObject = stream;
-                video.style.transform = cameraAtual === 'user' ? 'scaleX(-1)' : 'none';
-                video.onloadedmetadata = () => { video.play(); mensagem.textContent = ''; };
             } catch (err) {
-                mensagem.textContent = 'Erro: ' + err.message;
+                primeiroErro = err;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                } catch (erroAlternativo) {
+                    console.error('Falha ao iniciar câmera:', primeiroErro, erroAlternativo);
+                    const nomeErro = erroAlternativo.name || primeiroErro.name || '';
+                    if (nomeErro === 'NotReadableError' || /Could not start video source/i.test(erroAlternativo.message || '')) {
+                        mensagem.textContent = 'Não foi possível iniciar a câmera. Feche outros aplicativos ou abas que estejam usando a câmera e tente novamente.';
+                    } else {
+                        mensagem.textContent = 'Erro ao abrir câmera: ' + (erroAlternativo.message || primeiroErro.message);
+                    }
+                    return;
+                }
+            }
+
+            streamAtual = stream;
+            video.muted = true;
+            video.playsInline = true;
+            video.autoplay = true;
+            video.srcObject = stream;
+            video.style.transform = cameraAtual === 'user' ? 'scaleX(-1)' : 'none';
+            try {
+                await video.play();
+                mensagem.textContent = '';
+            } catch (err) {
+                console.error('Falha na reprodução do vídeo:', err);
+                mensagem.textContent = 'A câmera foi conectada, mas o vídeo não iniciou. Toque novamente em Usar câmera.';
             }
         }
 
