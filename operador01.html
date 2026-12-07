@@ -1439,6 +1439,34 @@
     .btn-recebimento.pausado { background:#f87171; color:#111; }
     .btn-recebimento:disabled { opacity:.6; cursor:wait; }
     @media(max-width:560px) { .controle-recebimento { align-items:flex-start; flex-direction:column; } .btn-recebimento { width:100%; } }
+  
+/* Gerenciamento de molduras — visual alinhado ao painel EntreClicks */
+.moldura-modal .modal-config-conteudo{max-width:1040px;width:calc(100% - 28px);max-height:90vh;overflow:auto}
+.moldura-modal .modal-config-body{padding:22px}
+.galeria-molduras-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.galeria-molduras-header p{color:var(--cinza-suave);font-size:13px}
+.moldura-add-top,.moldura-btn{border:1px solid rgba(212,175,122,.35);border-radius:6px;padding:10px 14px;background:rgba(212,175,122,.12);color:var(--dourado-claro);font:600 12px Inter,sans-serif;cursor:pointer}
+.galeria-molduras{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.moldura-card{background:linear-gradient(145deg,#1b1b1b,#101010);border:1px solid rgba(212,175,122,.22);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.moldura-card>img{width:100%;height:205px;object-fit:contain;background:#080808;border-radius:5px}
+.moldura-card>img.broken{opacity:.3}
+.moldura-card-info{display:grid;gap:5px}.moldura-card-info strong{font-size:13px;color:#f5f5f5;overflow-wrap:anywhere}.moldura-card-info small{color:#999;font-size:11px}
+.moldura-status{font-size:9px;letter-spacing:1px;color:#aaa}.moldura-status.active{color:#4ade80}
+.moldura-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.moldura-card-actions .moldura-btn{padding:8px 6px;font-size:10px}
+.moldura-btn.primary{background:#d4af7a;color:#171717}.moldura-btn.danger{border-color:#8d3d3d;color:#ff9a9a;background:#3b1717}.moldura-btn:disabled{opacity:.45;cursor:not-allowed}
+.moldura-empty{grid-column:1/-1;padding:35px 18px;text-align:center;color:#aaa;border:1px dashed #554832;border-radius:8px;line-height:1.8}
+.moldura-feedback{margin:12px 0;padding:10px 12px;border-radius:6px;font-size:12px;line-height:1.5}.moldura-feedback.success{background:#12301f;color:#86efac}.moldura-feedback.error{background:#351b1b;color:#fca5a5}.moldura-feedback.info{background:#27231b;color:#e8c99a}
+.moldura-form{padding:22px;display:grid;gap:12px}.moldura-form label{font-size:12px;color:#d4af7a}.moldura-form input{width:100%;padding:12px;background:#111;color:#fff;border:1px solid #51432e;border-radius:6px}
+.moldura-upload-preview{min-height:160px;border:1px dashed #8c744c;border-radius:8px;background:#111;display:grid;place-items:center;gap:8px;padding:12px;text-align:center;color:#aaa;cursor:pointer}.moldura-upload-preview img{max-height:230px;max-width:100%;object-fit:contain}.moldura-upload-preview small{font-size:11px;overflow-wrap:anywhere}
+.moldura-feedback[hidden]{display:none}
+.editor-stage{position:relative;width:100%;height:min(58vh,560px);background:#080808;border:1px solid #5a4a32;border-radius:8px;overflow:hidden;touch-action:none;display:grid;place-items:center}
+.editor-stage>img{max-width:calc(100% - 24px);max-height:calc(100% - 24px);object-fit:contain;pointer-events:none}
+.editor-selection{position:absolute;border:2px solid #f0c878;background:#d4af7a22;box-shadow:0 0 0 9999px #0007;cursor:move;touch-action:none}
+.editor-selection [data-handle]{position:absolute;width:14px;height:14px;border-radius:50%;background:#f0c878;border:2px solid #171717;right:-8px;bottom:-8px;cursor:nwse-resize}
+.editor-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.editor-fields label{font-size:11px;color:#c9b48f;display:grid;gap:5px}.editor-fields input{width:100%;padding:10px;background:#111;border:1px solid #51432e;color:#fff;border-radius:5px}
+.moldura-modal .modal-config-header{position:sticky;top:0;z-index:3;background:#171717}
+@media(max-width:600px){.editor-fields{grid-template-columns:repeat(2,1fr)}.moldura-card-actions{grid-template-columns:1fr}.moldura-card>img{height:165px}}
+
   </style>
 </head>
 <body>
@@ -1762,11 +1790,21 @@
     </div>
   </div>
 
+  
+<div class="modal-config moldura-modal" id="modalGaleriaMolduras">
+ <div class="modal-config-conteudo"><div class="modal-config-header"><h3>Galeria de Molduras</h3><button class="btn-fechar-modal" onclick="fecharModalGaleria()">×</button></div>
+ <div class="modal-config-body"><div class="galeria-molduras-header"><p><span id="totalMoldurasGaleria">0</span> molduras cadastradas neste evento</p><button class="moldura-add-top" onclick="abrirModalAdicionarMoldura()">＋ Adicionar nova moldura</button></div><div id="molduraFeedback" class="moldura-feedback" hidden></div><div id="galeriaMolduras" class="galeria-molduras"><div class="moldura-empty">Carregando...</div></div></div></div>
+</div>
+<div class="modal-config moldura-modal" id="modalAdicionarMoldura"><div class="modal-config-conteudo" style="max-width:560px"><div class="modal-config-header"><h3>Adicionar nova moldura</h3><button class="btn-fechar-modal" onclick="fecharModalAdicionarMoldura()">×</button></div>
+ <div class="moldura-form"><label for="nomeNovaMoldura">Nome da moldura</label><input id="nomeNovaMoldura" maxlength="100" placeholder="Ex.: Casamento Ana e João"><label>Arquivo PNG com transparência</label><input id="inputNovaMoldura" type="file" accept="image/png" style="display:none"><div id="uploadPreview" class="moldura-upload-preview" onclick="document.getElementById('inputNovaMoldura').click()">Clique para selecionar um PNG</div><div id="molduraUploadFeedback" class="moldura-feedback error" hidden></div><button id="btnSalvarNovaMoldura" class="moldura-add-top" onclick="salvarNovaMoldura()" disabled>Adicionar à galeria</button></div></div></div>
+<div class="modal-config moldura-modal" id="modalEditorMoldura"><div class="modal-config-conteudo"><div class="modal-config-header"><h3 id="editorFrameTitle">Ajustar janela</h3><button class="btn-fechar-modal" onclick="fecharEditorMoldura()">×</button></div><div class="modal-config-body"><p style="color:#aaa;font-size:12px;margin-bottom:12px">Arraste a área dourada para mover. Use a alça no canto inferior direito para redimensionar. Você também pode digitar os valores.</p><div class="editor-stage" id="editorStage"><img id="editorFrameImage" alt="Moldura"><div id="editorSelection" class="editor-selection"><span data-handle></span></div></div><div class="editor-fields"><label>X<input id="editorX" type="number" min="0"></label><label>Y<input id="editorY" type="number" min="0"></label><label>Largura<input id="editorW" type="number" min="1"></label><label>Altura<input id="editorH" type="number" min="1"></label></div><button id="btnSalvarAjusteMoldura" class="moldura-add-top" onclick="salvarAjusteMoldura()">Salvar coordenadas</button></div></div></div>
+
   <!-- SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
   <script src="operador01-central.js"></script>
+  <script src="operador01-molduras.js"></script>
 
 </body>
 </html>
