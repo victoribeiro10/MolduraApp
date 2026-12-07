@@ -42,6 +42,7 @@
  window.fecharModalGaleria=()=>{$('modalGaleriaMolduras').classList.remove('ativo');document.body.style.overflow='';};
  window.abrirModalAdicionarMoldura=()=>{window.fecharModalGaleria();arquivo=null;$('nomeNovaMoldura').value='';$('inputNovaMoldura').value='';$('uploadPreview').textContent='Clique para selecionar um PNG com o centro transparente';$('molduraUploadFeedback').hidden=true;$('btnSalvarNovaMoldura').disabled=true;$('modalAdicionarMoldura').classList.add('ativo');document.body.style.overflow='hidden';};
  window.fecharModalAdicionarMoldura=()=>{$('modalAdicionarMoldura').classList.remove('ativo');document.body.style.overflow='';};
+ const migrar=$('btnMigrarMolduras');if(migrar)migrar.onclick=async()=>{migrar.disabled=true;migrar.textContent='Copiando arquivos...';try{const fd=new FormData();fd.set('acao','migrar_legadas');const result=await request(fd);await carregar();const faltam=(result.indisponiveis||[]);aviso(result.copiadas+' moldura(s) antiga(s) copiada(s) para o armazenamento do Evento B.'+(faltam.length?' Arquivos indisponíveis para '+faltam.join(', ')+'.':' Todas as referências antigas encontradas foram copiadas.'),'success');}catch(e){aviso(e.message,'error');}finally{migrar.disabled=false;migrar.textContent='Copiar molduras antigas disponíveis';}};
  $('inputNovaMoldura').accept='image/png';
  $('inputNovaMoldura').addEventListener('change',()=>{
   const f=$('inputNovaMoldura').files?.[0];arquivo=null;$('molduraUploadFeedback').hidden=true;
