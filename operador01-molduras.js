@@ -51,13 +51,15 @@
   arquivo=f;const url=URL.createObjectURL(f);$('uploadPreview').innerHTML='<img src="'+url+'" alt="Prévia"><small>'+f.name+' · '+(f.size/1048576).toFixed(1)+' MB</small>';$('btnSalvarNovaMoldura').disabled=!$('nomeNovaMoldura').value.trim();
  });
  $('nomeNovaMoldura').addEventListener('input',()=>$('btnSalvarNovaMoldura').disabled=!(arquivo&&$('nomeNovaMoldura').value.trim()));
- async function limitesTransparencia(file){
-  const b=await createImageBitmap(file);try{const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);const p=x.getImageData(0,0,c.width,c.height).data;let a=c.width,d=c.height,r=-1,s=-1;for(let y=0;y<c.height;y++)for(let xx=0;xx<c.width;xx++)if(p[(y*c.width+xx)*4+3]<15){a=Math.min(a,xx);d=Math.min(d,y);r=Math.max(r,xx);s=Math.max(s,y);}if(r<0)throw Error('O PNG não possui área transparente. Exporte a moldura com o centro vazado.');if(r-a<19||s-d<19)throw Error('A área transparente encontrada é muito pequena. Confira o arquivo.');return{janela_x:a,janela_y:d,janela_largura:r-a+1,janela_altura:s-d+1};}finally{b.close?.();}
+ async function dimensoesImagem(file){
+  const bitmap=await createImageBitmap(file);
+  try{return {janela_x:0,janela_y:0,janela_largura:bitmap.width,janela_altura:bitmap.height};}
+  finally{bitmap.close?.();}
  }
  window.salvarNovaMoldura=async()=>{
   const nome=$('nomeNovaMoldura').value.trim(),btn=$('btnSalvarNovaMoldura');if(!arquivo||!nome)return aviso('Informe o nome e selecione um PNG.','error');
   btn.disabled=true;btn.textContent='Enviando...';$('molduraUploadFeedback').hidden=true;
-  try{const box=await limitesTransparencia(arquivo),fd=new FormData();fd.set('acao','adicionar');fd.set('nome',nome);fd.set('arquivo',arquivo);Object.entries(box).forEach(([k,v])=>fd.set(k,String(v)));await request(fd);window.fecharModalAdicionarMoldura();await carregar();aviso('Moldura cadastrada no armazenamento independente do Evento B!','success');}
+  try{const box=await dimensoesImagem(arquivo),fd=new FormData();fd.set('acao','adicionar');fd.set('nome',nome);fd.set('arquivo',arquivo);Object.entries(box).forEach(([k,v])=>fd.set(k,String(v)));await request(fd);window.fecharModalAdicionarMoldura();await carregar();aviso('Moldura cadastrada no armazenamento independente do Evento B!','success');}
   catch(e){$('molduraUploadFeedback').textContent=e.message;$('molduraUploadFeedback').hidden=false;aviso(e.message,'error');}
   finally{btn.textContent='Adicionar à galeria';btn.disabled=!(arquivo&&$('nomeNovaMoldura').value.trim());}
  };
